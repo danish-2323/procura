@@ -30,14 +30,15 @@ class MigrationVerificationTest {
         // 2. Execute migration
         MigrateResult result = flyway.migrate();
         assertThat(result.success).isTrue();
-        assertThat(result.migrationsExecuted).isGreaterThanOrEqualTo(3);
+        assertThat(result.migrationsExecuted).isGreaterThanOrEqualTo(4);
 
         // 3. Verify ordering and state in flyway_schema_history
         MigrationInfo[] appliedMigrations = flyway.info().applied();
-        assertThat(appliedMigrations).hasSize(3);
+        assertThat(appliedMigrations).hasSize(4);
         assertThat(appliedMigrations[0].getVersion().getVersion()).isEqualTo("1");
         assertThat(appliedMigrations[1].getVersion().getVersion()).isEqualTo("2");
         assertThat(appliedMigrations[2].getVersion().getVersion()).isEqualTo("3");
+        assertThat(appliedMigrations[3].getVersion().getVersion()).isEqualTo("4");
 
         for (MigrationInfo info : appliedMigrations) {
             assertThat(info.getState().isApplied()).isTrue();

@@ -9,6 +9,9 @@ import { ConfigPage } from '@/features/admin/ConfigPage';
 import { RequisitionsPage } from '@/features/requisitions/RequisitionsPage';
 import { RequisitionDetailPage } from '@/features/requisitions/RequisitionDetailPage';
 import { ApprovalInboxPage } from '@/features/approvals/ApprovalInboxPage';
+import { SuppliersPage } from '@/features/suppliers';
+import { RfqListPage, RfqDetailPage } from '@/features/rfq';
+import { SupplierPortalPage } from '@/features/supplier-portal';
 
 const PlaceholderPage: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
@@ -54,24 +57,39 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            path: 'sourcing/*',
-            element: <PlaceholderPage title="Suppliers, RFQ & Quotation Matrix" phase="Phase 3" />,
+            path: 'sourcing',
+            element: (
+              <RoleGuard allowedRoles={['SUPER_ADMIN', 'PROCUREMENT_OFFICER', 'AUDITOR']}>
+                <div className="space-y-6">
+                  <div className="flex border-b border-slate-200 space-x-6 text-sm font-semibold text-slate-600">
+                    <a href="#rfqs" className="pb-3 border-b-2 border-blue-600 text-blue-600">RFQs & Sourcing</a>
+                    <a href="#suppliers" className="pb-3 text-slate-500 hover:text-slate-900">Supplier Directory</a>
+                  </div>
+                  <div id="rfqs">
+                    <RfqListPage />
+                  </div>
+                  <div id="suppliers" className="pt-8 border-t border-slate-200">
+                    <SuppliersPage />
+                  </div>
+                </div>
+              </RoleGuard>
+            ),
           },
           {
-            path: 'orders/*',
-            element: <PlaceholderPage title="Purchase Orders & Versioning" phase="Phase 4" />,
+            path: 'sourcing/rfq/:id',
+            element: (
+              <RoleGuard allowedRoles={['SUPER_ADMIN', 'PROCUREMENT_OFFICER', 'AUDITOR']}>
+                <RfqDetailPage />
+              </RoleGuard>
+            ),
           },
           {
-            path: 'receiving/*',
-            element: <PlaceholderPage title="Goods Receipts & Inventory Quarantine" phase="Phase 4" />,
-          },
-          {
-            path: 'invoices/*',
-            element: <PlaceholderPage title="Invoices & Cumulative 3-Way Matching" phase="Phase 5" />,
-          },
-          {
-            path: 'supplier-portal/*',
-            element: <PlaceholderPage title="Supplier Self-Service Portal" phase="Phase 3" />,
+            path: 'supplier-portal',
+            element: (
+              <RoleGuard allowedRoles={['SUPPLIER']}>
+                <SupplierPortalPage />
+              </RoleGuard>
+            ),
           },
           {
             path: 'analytics/*',

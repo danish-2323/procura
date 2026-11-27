@@ -1,4 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
-    allowedDependencies = {"shared", "requisition", "supplier"}
+    type = org.springframework.modulith.ApplicationModule.Type.OPEN,
+    allowedDependencies = {"shared", "requisition", "supplier", "user", "security", "catalog"}
 )
 package com.procura.rfq;

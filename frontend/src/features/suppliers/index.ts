@@ -1,2 +1,1 @@
-// Feature: Suppliers
-export {};
+export * from './SuppliersPage';

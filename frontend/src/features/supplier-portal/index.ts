@@ -1,2 +1,1 @@
-// Feature: Supplier Portal
-export {};
+export * from './SupplierPortalPage';

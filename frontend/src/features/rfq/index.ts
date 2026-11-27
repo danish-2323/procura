@@ -1,2 +1,2 @@
-// Feature: RFQ
-export {};
+export * from './RfqListPage';
+export * from './RfqDetailPage';
