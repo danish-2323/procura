@@ -314,6 +314,43 @@ public class PurchaseOrderService {
         return PurchaseOrderDto.from(saved);
     }
 
+    /**
+     * PO Closure Lifecycle:
+     * CONFIRMED | PARTIALLY_RECEIVED | FULLY_RECEIVED -> CLOSED
+     * Releases any residual unfulfilled budget commitments (BR-24, BR-26).
+     */
+    @Transactional
+    public PurchaseOrderDto closePurchaseOrder(Long id, CurrentUser user, String reason) {
+        PurchaseOrder po = purchaseOrderRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("PurchaseOrder", id));
+
+        if (po.getStatus() == PurchaseOrderStatus.CLOSED) {
+            log.info("PO {} is already closed.", po.getPoNumber());
+            return PurchaseOrderDto.from(po);
+        }
+
+        if (po.getStatus() != PurchaseOrderStatus.CONFIRMED &&
+            po.getStatus() != PurchaseOrderStatus.PARTIALLY_RECEIVED &&
+            po.getStatus() != PurchaseOrderStatus.FULLY_RECEIVED) {
+            throw new BusinessRuleException(
+                "PO_CANNOT_CLOSE",
+                "Cannot close Purchase Order in status: " + po.getStatus() + ". Only CONFIRMED, PARTIALLY_RECEIVED, or FULLY_RECEIVED POs can be closed."
+            );
+        }
+
+        PurchaseOrderStatus prevStatus = po.getStatus();
+        po.setStatus(PurchaseOrderStatus.CLOSED);
+        po.setUpdatedAt(Instant.now());
+        PurchaseOrder saved = purchaseOrderRepository.save(po);
+
+        auditService.recordStandalone(
+            user.getId(), null, AuditableAction.REQUISITION_APPROVED, "PURCHASE_ORDER", saved.getId(),
+            prevStatus.name(), "CLOSED: " + (reason != null ? reason : "Short closure of unfulfilled units"), null, null
+        );
+
+        return PurchaseOrderDto.from(saved);
+    }
+
     @Transactional(readOnly = true)
     public List<PurchaseOrderDto> getAllPurchaseOrders(PurchaseOrderStatus status) {
         List<PurchaseOrder> list = (status != null)

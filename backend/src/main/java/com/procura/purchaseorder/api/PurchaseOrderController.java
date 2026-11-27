@@ -74,6 +74,17 @@ public class PurchaseOrderController {
         return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.cancelPurchaseOrder(id, user, reason)));
     }
 
+    @PutMapping("/{id}/close")
+    @Operation(summary = "Close Purchase Order (short-close unfulfilled quantities and allow residual commitment release)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'PROCUREMENT_OFFICER', 'FINANCE_MANAGER')")
+    public ResponseEntity<ApiResponse<PurchaseOrderDto>> closePurchaseOrder(
+        @PathVariable Long id,
+        @RequestParam(defaultValue = "Closed by procurement/finance") String reason,
+        @AuthenticationPrincipal CurrentUser user
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(purchaseOrderService.closePurchaseOrder(id, user, reason)));
+    }
+
     @GetMapping("/supplier/my-orders")
     @Operation(summary = "Get purchase orders for authenticated supplier (BR-11)")
     @PreAuthorize("hasRole('SUPPLIER')")

@@ -15,6 +15,7 @@ import { SupplierPortalPage } from '@/features/supplier-portal';
 import { PurchaseOrdersPage } from '@/features/purchase-orders';
 import { ReceivingPage } from '@/features/receiving';
 import { InventoryPage } from '@/features/inventory';
+import { InvoicesPage } from '@/features/invoices';
 
 const PlaceholderPage: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
@@ -99,6 +100,14 @@ export const router = createBrowserRouter([
             element: (
               <RoleGuard allowedRoles={['SUPER_ADMIN', 'PROCUREMENT_OFFICER', 'WAREHOUSE_MANAGER', 'FINANCE_MANAGER', 'AUDITOR']}>
                 <PurchaseOrdersPage />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'invoices',
+            element: (
+              <RoleGuard allowedRoles={['SUPER_ADMIN', 'FINANCE_MANAGER', 'PROCUREMENT_OFFICER', 'AUDITOR']}>
+                <InvoicesPage />
               </RoleGuard>
             ),
           },

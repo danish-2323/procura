@@ -320,3 +320,63 @@ export interface InventoryMovement {
   createdAt: string;
 }
 
+// Phase 5: Invoices, 3-Way Matching & Accounts Payable
+
+export type InvoiceStatus =
+  | 'UPLOADED'
+  | 'EXTRACTED'
+  | 'MATCHING'
+  | 'MATCHED'
+  | 'DISCREPANCY'
+  | 'APPROVED'
+  | 'READY_FOR_PAYMENT';
+
+export interface InvoiceItem {
+  id: number;
+  poItemId?: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+  lineTotal: number;
+}
+
+export interface InvoiceMatchDiscrepancy {
+  id: number;
+  invoiceId: number;
+  invoiceItemId?: number;
+  discrepancyType: string;
+  expectedValue: string;
+  actualValue: string;
+  varianceAmount?: number;
+  reason: string;
+  isResolved: boolean;
+  resolutionJustification?: string;
+  resolvedById?: number;
+  resolvedByName?: string;
+  resolvedAt?: string;
+  createdAt: string;
+}
+
+export interface Invoice {
+  id: number;
+  type: string;
+  invoiceNumber: string;
+  supplierId: number;
+  supplierCompanyName: string;
+  purchaseOrderId: number;
+  poNumber: string;
+  subtotal: number;
+  tax: number;
+  total: number;
+  currency: string;
+  status: InvoiceStatus;
+  fileKey?: string;
+  matchResultJson?: string;
+  items: InvoiceItem[];
+  discrepancies: InvoiceMatchDiscrepancy[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+

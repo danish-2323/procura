@@ -1,2 +1,1 @@
-// Feature: Invoices
-export {};
+export * from './InvoicesPage';

@@ -1,4 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
-    allowedDependencies = {"shared", "purchaseorder", "receiving", "supplier", "budget"}
+    type = org.springframework.modulith.ApplicationModule.Type.OPEN,
+    allowedDependencies = {"shared", "purchaseorder", "receiving", "supplier", "budget", "user", "security", "config", "department", "requisition"}
 )
 package com.procura.invoice;
