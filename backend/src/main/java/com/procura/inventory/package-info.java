@@ -1,4 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
-    allowedDependencies = {"shared", "catalog"}
+    type = org.springframework.modulith.ApplicationModule.Type.OPEN,
+    allowedDependencies = {"shared", "catalog", "department"}
 )
 package com.procura.inventory;

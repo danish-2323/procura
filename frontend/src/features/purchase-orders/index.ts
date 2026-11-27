@@ -1,2 +1,1 @@
-// Feature: Purchase Orders
-export {};
+export * from './PurchaseOrdersPage';

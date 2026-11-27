@@ -1,2 +1,1 @@
-// Feature: Receiving
-export {};
+export * from './ReceivingPage';

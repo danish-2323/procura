@@ -221,3 +221,102 @@ export interface Quotation {
   items: QuotationItem[];
   score?: QuotationScore;
 }
+
+// Phase 4: Purchase Orders, Receiving & Inventory
+
+export type PurchaseOrderStatus =
+  | 'DRAFT'
+  | 'CONFIRMED'
+  | 'PARTIALLY_RECEIVED'
+  | 'FULLY_RECEIVED'
+  | 'CLOSED'
+  | 'CANCELLED';
+
+export interface PurchaseOrderItem {
+  id: number;
+  requisitionItemId?: number;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+  lineTotal: number;
+}
+
+export interface PurchaseOrder {
+  id: number;
+  poNumber: string;
+  version: number;
+  supplierId: number;
+  supplierCompanyName: string;
+  requisitionId: number;
+  requisitionNumber: string;
+  quotationId?: number;
+  shipToWarehouseId: number;
+  shipToWarehouseName: string;
+  status: PurchaseOrderStatus;
+  subtotal: number;
+  taxTotal: number;
+  grandTotal: number;
+  currency: string;
+  items: PurchaseOrderItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GoodsReceiptItem {
+  id: number;
+  poItemId: number;
+  poItemName: string;
+  acceptedQty: number;
+  damagedQty: number;
+  missingQty: number;
+  totalReceivedQty: number;
+  remarks?: string;
+}
+
+export interface GoodsReceipt {
+  id: number;
+  receiptNumber: string;
+  purchaseOrderId: number;
+  poNumber: string;
+  warehouseId: number;
+  warehouseName: string;
+  receivedById: number;
+  receivedByName: string;
+  receivedAt: string;
+  items: GoodsReceiptItem[];
+}
+
+export type InventoryMovementType =
+  | 'RECEIPT_ACCEPTED'
+  | 'RECEIPT_QUARANTINE'
+  | 'RELEASE_QUARANTINE'
+  | 'RETURN_SUPPLIER'
+  | 'ADJUSTMENT';
+
+export interface InventoryItem {
+  id: number;
+  catalogItemId: number;
+  itemName: string;
+  itemDescription?: string;
+  warehouseId?: number;
+  warehouseCode?: string;
+  warehouseName?: string;
+  availableQty: number;
+  quarantineQty: number;
+  reorderLevel: number;
+  updatedAt: string;
+}
+
+export interface InventoryMovement {
+  id: number;
+  inventoryId: number;
+  itemName: string;
+  movementType: InventoryMovementType;
+  quantity: number;
+  referenceType: string;
+  referenceId: number;
+  remarks?: string;
+  createdAt: string;
+}
+

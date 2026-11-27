@@ -12,6 +12,9 @@ import { ApprovalInboxPage } from '@/features/approvals/ApprovalInboxPage';
 import { SuppliersPage } from '@/features/suppliers';
 import { RfqListPage, RfqDetailPage } from '@/features/rfq';
 import { SupplierPortalPage } from '@/features/supplier-portal';
+import { PurchaseOrdersPage } from '@/features/purchase-orders';
+import { ReceivingPage } from '@/features/receiving';
+import { InventoryPage } from '@/features/inventory';
 
 const PlaceholderPage: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
@@ -88,6 +91,33 @@ export const router = createBrowserRouter([
             element: (
               <RoleGuard allowedRoles={['SUPPLIER']}>
                 <SupplierPortalPage />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'orders',
+            element: (
+              <RoleGuard allowedRoles={['SUPER_ADMIN', 'PROCUREMENT_OFFICER', 'WAREHOUSE_MANAGER', 'FINANCE_MANAGER', 'AUDITOR']}>
+                <PurchaseOrdersPage />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'receiving',
+            element: (
+              <RoleGuard allowedRoles={['SUPER_ADMIN', 'WAREHOUSE_MANAGER', 'PROCUREMENT_OFFICER', 'AUDITOR']}>
+                <div className="space-y-6">
+                  <div className="flex border-b border-slate-200 space-x-6 text-sm font-semibold text-slate-600">
+                    <a href="#receiving" className="pb-3 border-b-2 border-blue-600 text-blue-600">Goods Receipt & Intake</a>
+                    <a href="#inventory" className="pb-3 text-slate-500 hover:text-slate-900">Inventory & Quarantine Holds</a>
+                  </div>
+                  <div id="receiving">
+                    <ReceivingPage />
+                  </div>
+                  <div id="inventory" className="pt-8 border-t border-slate-200">
+                    <InventoryPage />
+                  </div>
+                </div>
               </RoleGuard>
             ),
           },

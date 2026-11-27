@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
-import { Rfq, Quotation, PagedResponse, Supplier } from '@/types';
+import { Rfq, Quotation, PagedResponse, Supplier, PurchaseOrder } from '@/types';
 import { 
   Clock, 
   Send, 
   CheckCircle2, 
   Building2, 
   FileText, 
-  AlertCircle 
+  AlertCircle,
+  Package,
+  Check
 } from 'lucide-react';
 
 export const SupplierPortalPage: React.FC = () => {
@@ -40,6 +42,23 @@ export const SupplierPortalPage: React.FC = () => {
     queryFn: async () => {
       const res = await apiClient<{ data: Quotation[] }>('/rfqs/quotations/me');
       return res.data;
+    },
+  });
+
+  // 4. Fetch own Purchase Orders (BR-11)
+  const { data: myPosData } = useQuery<{ success: boolean; data: PurchaseOrder[] }>({
+    queryKey: ['my-purchase-orders'],
+    queryFn: () => apiClient('/purchase-orders/supplier/my-orders'),
+  });
+
+  const myOrders = myPosData?.data || [];
+
+  const acknowledgeMutation = useMutation({
+    mutationFn: (id: number) => apiClient(`/purchase-orders/supplier/my-orders/${id}/acknowledge`, {
+      method: 'PUT',
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-purchase-orders'] });
     },
   });
 
@@ -350,6 +369,65 @@ export const SupplierPortalPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Supplier's Purchase Orders Section (BR-11) */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Package className="w-5 h-5 text-blue-600" />
+            <h2 className="text-base font-bold text-slate-800">Issued Purchase Orders (BR-11)</h2>
+          </div>
+          <span className="text-xs text-slate-500">Isolated supplier PO fulfillment tracking</span>
+        </div>
+
+        {myOrders.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">
+            No purchase orders have been issued to your supplier account yet.
+          </div>
+        ) : (
+          <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">PO Number</th>
+                  <th className="px-4 py-3">Requisition</th>
+                  <th className="px-4 py-3">Destination</th>
+                  <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {myOrders.map((order) => (
+                  <tr key={order.id} className="hover:bg-slate-50 transition">
+                    <td className="px-4 py-3 font-mono font-semibold text-blue-600">{order.poNumber}</td>
+                    <td className="px-4 py-3 font-mono">{order.requisitionNumber}</td>
+                    <td className="px-4 py-3 text-slate-600">{order.shipToWarehouseName}</td>
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      {order.currency} {order.grandTotal?.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => acknowledgeMutation.mutate(order.id)}
+                        disabled={acknowledgeMutation.isPending}
+                        className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold transition flex items-center space-x-1 ml-auto"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Acknowledge</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
