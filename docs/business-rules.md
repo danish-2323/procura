@@ -33,3 +33,14 @@
 | **BR-29** | Inventory: accepted=available, damaged=quarantine, missing=short | Phase 4 | `InventoryMovementTest.br29_inventoryReceiptSegregation` |
 | **BR-30** | One requisition can have many POs referencing winning award | Phase 4 | `PurchaseOrderTest.br30_oneReqToManyPosAwardIntegrity` |
 | **BR-31** | Expired mandatory supplier doc moves supplier to RESTRICTED | Phase 3b | `SupplierDocumentExpiryTest.br31_expiredDocRestrictsSupplier` |
+| **BR-32** | Only READY_FOR_PAYMENT or PARTIALLY_PAID invoices can be paid | Phase 6 | `PaymentProcessingTest.br32_paymentEligibility` |
+| **BR-33** | Payment allocation cannot exceed invoice outstanding balance | Phase 6 | `PaymentProcessingTest.br33_overpaymentRejected` |
+| **BR-34** | Disbursement execution requires verified supplier payment profile | Phase 6 | `PaymentProcessingTest.br34_unverifiedProfileBlocksExecution` |
+| **BR-35** | Segregation of duties: Creator cannot approve own payment instruction | Phase 6 | `PaymentProcessingTest.br35_segregationOfDutiesSelfApprovalRejected` |
+| **BR-36** | Duplicate payment prevention via unique references & idempotency keys | Phase 6 | `PaymentProcessingTest.testZeroDuplicateBudgetSpendOnPaymentExecution` |
+| **BR-37** | Payment must be APPROVED or SCHEDULED before provider execution | Phase 6 | `PaymentProcessingTest.testZeroDuplicateBudgetSpendOnPaymentExecution` |
+| **BR-38** | Failed payment preserves invoice balance, budget & allows authorized retry | Phase 6 | `PaymentProcessingTest.br38_paymentFailureHandling` |
+| **BR-39** | Partial payment moves invoice to PARTIALLY_PAID; full payment moves to PAID | Phase 6 | `PaymentProcessingTest.br39_partialPaymentLifecycle` |
+| **BR-40** | Supplier sees only own payments, remittances, and masked bank profiles | Phase 6 | `PaymentProcessingTest.br40_supplierIsolation` |
+| **BR-41** | Remittance advice automatically generated and audited upon settlement | Phase 6 | `PaymentProcessingTest.br39_partialPaymentLifecycle` |
+| **BR-42** | Zero duplicate budget spend: Payment execution does not alter procurement budget | Phase 6 | `PaymentProcessingTest.testZeroDuplicateBudgetSpendOnPaymentExecution` |

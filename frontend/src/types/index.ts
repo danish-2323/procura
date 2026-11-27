@@ -329,7 +329,9 @@ export type InvoiceStatus =
   | 'MATCHED'
   | 'DISCREPANCY'
   | 'APPROVED'
-  | 'READY_FOR_PAYMENT';
+  | 'READY_FOR_PAYMENT'
+  | 'PARTIALLY_PAID'
+  | 'PAID';
 
 export interface InvoiceItem {
   id: number;
@@ -378,5 +380,141 @@ export interface Invoice {
   createdAt: string;
   updatedAt: string;
 }
+
+// ==========================================
+// PHASE 6: PAYMENTS & ACCOUNTS PAYABLE TYPES
+// ==========================================
+
+export type PaymentStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'SCHEDULED'
+  | 'PROCESSING'
+  | 'PAID'
+  | 'FAILED'
+  | 'REJECTED'
+  | 'CANCELLED';
+
+export type PaymentBatchStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'PARTIALLY_FAILED'
+  | 'REJECTED';
+
+export interface PaymentAllocation {
+  id: number;
+  invoiceId: number;
+  invoiceNumber: string;
+  invoiceTotal: number;
+  allocatedAmount: number;
+  allocationStatus: string;
+}
+
+export interface Payment {
+  id: number;
+  paymentReference: string;
+  batchId?: number;
+  batchReference?: string;
+  supplierId: number;
+  supplierName: string;
+  departmentId?: number;
+  departmentName?: string;
+  currency: string;
+  amount: number;
+  paymentMethod: string;
+  status: PaymentStatus;
+  scheduledDate?: string;
+  initiatedAt?: string;
+  executedAt?: string;
+  providerTransactionRef?: string;
+  failureReason?: string;
+  retryCount: number;
+  createdByName: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  createdAt: string;
+  allocations: PaymentAllocation[];
+}
+
+export interface PaymentBatch {
+  id: number;
+  batchReference: string;
+  batchName: string;
+  status: PaymentBatchStatus;
+  totalAmount: number;
+  currency: string;
+  createdByName: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  executedAt?: string;
+  createdAt: string;
+  payments: Payment[];
+}
+
+export interface SupplierPaymentProfile {
+  id: number;
+  supplierId: number;
+  supplierName: string;
+  beneficiaryName: string;
+  bankName: string;
+  accountNumberMasked: string;
+  routingIdentifier: string;
+  accountType: string;
+  isVerified: boolean;
+  verifiedByName?: string;
+  verifiedAt?: string;
+}
+
+export interface RemittanceAdviceLine {
+  invoiceNumber: string;
+  amountPaid: number;
+}
+
+export interface RemittanceAdvice {
+  id: number;
+  remittanceReference: string;
+  paymentId: number;
+  paymentReference: string;
+  supplierId: number;
+  supplierName: string;
+  recipientEmail: string;
+  deliveryStatus: string;
+  deliveryNotes?: string;
+  sentAt: string;
+  totalAmount: number;
+  currency: string;
+  paymentMethod: string;
+  lines: RemittanceAdviceLine[];
+}
+
+export interface AccountsPayableSummary {
+  totalOutstandingPayable: number;
+  totalReadyForPayment: number;
+  totalScheduled: number;
+  totalPaidThisMonth: number;
+  pendingApprovalsCount: number;
+  failedPaymentsCount: number;
+  eligibleInvoicesCount: number;
+}
+
+export interface AccountsPayableInvoice {
+  invoiceId: number;
+  invoiceNumber: string;
+  supplierId: number;
+  supplierName: string;
+  departmentId?: number;
+  departmentName?: string;
+  approvedAmount: number;
+  amountPaid: number;
+  outstandingAmount: number;
+  paymentStatus: string;
+  currency: string;
+  createdAt: string;
+}
+
 
 

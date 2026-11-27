@@ -7,5 +7,7 @@ public enum InvoiceStatus {
     MATCHED,
     DISCREPANCY,
     APPROVED,
-    READY_FOR_PAYMENT
+    READY_FOR_PAYMENT,
+    PARTIALLY_PAID,
+    PAID
 }

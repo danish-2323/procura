@@ -66,4 +66,42 @@ Quotation:
                                              |
                                              v
                                   [READY_FOR_PAYMENT]
+                                             |
+                       +---------------------+---------------------+
+                       |                                           |
+                       v                                           v
+                [PARTIALLY_PAID]                                 [PAID]
+                       |                                           ^
+                       +-------(settle final balance)--------------+
+```
+
+## 6. Accounts Payable & Payment State Machine
+```
+Payment Instruction:
+[DRAFT] --(submit)--> [PENDING_APPROVAL] --(approve)--> [APPROVED] --(schedule)--> [SCHEDULED]
+  |                          |                              |                             |
+  |                          +--(reject)--> [REJECTED]      +--(execute)------------------+
+  |                          |                              |
+  +--(cancel)----------------+--(cancel)--------------------+--> [PROCESSING]
+                                                                    |
+                                        +---------------------------+---------------------------+
+                                        |                                                       |
+                                        v                                                       v
+                                     [PAID]                                                  [FAILED]
+                                        |                                                       |
+                             (generates remittance)                                    (authorized retry)
+                                                                                                |
+                                                                                                v
+                                                                                           [APPROVED]
+```
+
+## 7. Payment Batch State Machine
+```
+[DRAFT] --(submit)--> [PENDING_APPROVAL] --(approve)--> [APPROVED] --(execute)--> [PROCESSING]
+  |                          |                              |                           |
+  +--(cancel)----------------+--(reject)--> [REJECTED]      +                           v
+                                                                                +-------+-------+
+                                                                                |               |
+                                                                                v               v
+                                                                           [COMPLETED]  [PARTIALLY_FAILED]
 ```

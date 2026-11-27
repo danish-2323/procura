@@ -21,6 +21,7 @@ class DataInitializerProfileSafetyTest {
         .withBean(DepartmentRepository.class, () -> mock(DepartmentRepository.class))
         .withBean(WarehouseRepository.class, () -> mock(WarehouseRepository.class))
         .withBean(PasswordEncoder.class, () -> mock(PasswordEncoder.class))
+        .withBean(com.procura.payment.repo.PaymentApprovalPolicyRepository.class, () -> mock(com.procura.payment.repo.PaymentApprovalPolicyRepository.class))
         .withUserConfiguration(DataInitializer.class);
 
     @Test
@@ -86,10 +87,11 @@ class DataInitializerProfileSafetyTest {
         WarehouseRepository whRepo = mock(WarehouseRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         Environment env = mock(Environment.class);
+        com.procura.payment.repo.PaymentApprovalPolicyRepository policyRepo = mock(com.procura.payment.repo.PaymentApprovalPolicyRepository.class);
 
         when(env.getActiveProfiles()).thenReturn(new String[]{"dev", "prod"});
 
-        DataInitializer initializer = new DataInitializer(userRepo, roleRepo, deptRepo, whRepo, encoder, env);
+        DataInitializer initializer = new DataInitializer(userRepo, roleRepo, deptRepo, whRepo, encoder, env, policyRepo);
         initializer.run();
 
         verifyNoInteractions(userRepo, roleRepo, deptRepo, whRepo, encoder);
@@ -112,10 +114,11 @@ class DataInitializerProfileSafetyTest {
         WarehouseRepository whRepo = mock(WarehouseRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         Environment env = mock(Environment.class);
+        com.procura.payment.repo.PaymentApprovalPolicyRepository policyRepo = mock(com.procura.payment.repo.PaymentApprovalPolicyRepository.class);
 
         when(env.getActiveProfiles()).thenReturn(new String[]{});
 
-        DataInitializer initializer = new DataInitializer(userRepo, roleRepo, deptRepo, whRepo, encoder, env);
+        DataInitializer initializer = new DataInitializer(userRepo, roleRepo, deptRepo, whRepo, encoder, env, policyRepo);
         initializer.run();
 
         verifyNoInteractions(userRepo, roleRepo, deptRepo, whRepo, encoder);

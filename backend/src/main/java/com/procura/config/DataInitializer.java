@@ -28,6 +28,7 @@ public class DataInitializer implements CommandLineRunner {
     private final WarehouseRepository warehouseRepository;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.core.env.Environment environment;
+    private final com.procura.payment.repo.PaymentApprovalPolicyRepository approvalPolicyRepository;
 
     public static final String DEMO_PASSWORD = "Procura2026!Demo";
 
@@ -65,6 +66,32 @@ public class DataInitializer implements CommandLineRunner {
         ensureRoleExists("DIRECTOR");
         ensureRoleExists("AUDITOR");
         ensureRoleExists("SUPPLIER");
+        ensureRoleExists("FINANCE_DIRECTOR");
+        ensureRoleExists("CFO");
+
+        if (approvalPolicyRepository != null && approvalPolicyRepository.count() == 0) {
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.ZERO).maxAmount(java.math.BigDecimal.valueOf(250000.00))
+                .approvalLevel(1).requiredRole("FINANCE_MANAGER").description("Standard disbursements up to 250k").build());
+
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.valueOf(250000.01)).maxAmount(java.math.BigDecimal.valueOf(500000.00))
+                .approvalLevel(1).requiredRole("FINANCE_MANAGER").description("Mid-tier disbursements: L1 Review").build());
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.valueOf(250000.01)).maxAmount(java.math.BigDecimal.valueOf(500000.00))
+                .approvalLevel(2).requiredRole("FINANCE_DIRECTOR").description("Mid-tier disbursements: L2 Director Approval").build());
+
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.valueOf(500000.01)).maxAmount(null)
+                .approvalLevel(1).requiredRole("FINANCE_MANAGER").description("High-value disbursements: L1 Review").build());
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.valueOf(500000.01)).maxAmount(null)
+                .approvalLevel(2).requiredRole("FINANCE_DIRECTOR").description("High-value disbursements: L2 Director Review").build());
+            approvalPolicyRepository.save(com.procura.payment.domain.PaymentApprovalPolicy.builder()
+                .currency("INR").minAmount(java.math.BigDecimal.valueOf(500000.01)).maxAmount(null)
+                .approvalLevel(3).requiredRole("CFO").description("High-value disbursements: L3 Executive Approval").build());
+            log.info("Initialized default payment approval policies.");
+        }
 
         Department engineering = departmentRepository.findByNameAndIsDeletedFalse("Engineering")
             .orElseGet(() -> departmentRepository.save(Department.builder()
