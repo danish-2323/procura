@@ -1,4 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
-    allowedDependencies = {"shared", "department"}
+    type = org.springframework.modulith.ApplicationModule.Type.OPEN,
+    allowedDependencies = {"shared", "department", "security"}
 )
 package com.procura.budget;

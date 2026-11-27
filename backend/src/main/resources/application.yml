@@ -1,8 +1,6 @@
 spring:
   application:
     name: procura-backend
-  profiles:
-    active: dev
   threads:
     virtual:
       enabled: true

@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Component
-@org.springframework.context.annotation.Profile("!prod")
+@org.springframework.context.annotation.Profile("!prod & !production & (dev | demo | test)")
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
@@ -27,12 +27,35 @@ public class DataInitializer implements CommandLineRunner {
     private final DepartmentRepository departmentRepository;
     private final WarehouseRepository warehouseRepository;
     private final PasswordEncoder passwordEncoder;
+    private final org.springframework.core.env.Environment environment;
 
     public static final String DEMO_PASSWORD = "Procura2026!Demo";
 
     @Override
     @Transactional
     public void run(String... args) {
+        String[] activeProfiles = environment.getActiveProfiles();
+
+        // Multi-tier safeguard 1: abort if any production profile is present
+        for (String profile : activeProfiles) {
+            if ("prod".equalsIgnoreCase(profile) || "production".equalsIgnoreCase(profile)) {
+                log.warn("Production profile detected ('{}'). Aborting demo data initialization.", profile);
+                return;
+            }
+        }
+
+        // Multi-tier safeguard 2: abort if neither dev, demo, nor test is active
+        boolean hasAllowedProfile = false;
+        for (String profile : activeProfiles) {
+            if ("dev".equalsIgnoreCase(profile) || "demo".equalsIgnoreCase(profile) || "test".equalsIgnoreCase(profile)) {
+                hasAllowedProfile = true;
+                break;
+            }
+        }
+        if (!hasAllowedProfile) {
+            log.warn("No allowed development/demo/test profile active. Aborting demo data initialization.");
+            return;
+        }
         ensureRoleExists("SUPER_ADMIN");
         ensureRoleExists("EMPLOYEE");
         ensureRoleExists("DEPARTMENT_MANAGER");

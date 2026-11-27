@@ -6,6 +6,9 @@ import { ProtectedRoute, RoleGuard } from '@/features/auth/ProtectedRoute';
 import { UsersPage } from '@/features/admin/UsersPage';
 import { DepartmentsPage } from '@/features/admin/DepartmentsPage';
 import { ConfigPage } from '@/features/admin/ConfigPage';
+import { RequisitionsPage } from '@/features/requisitions/RequisitionsPage';
+import { RequisitionDetailPage } from '@/features/requisitions/RequisitionDetailPage';
+import { ApprovalInboxPage } from '@/features/approvals/ApprovalInboxPage';
 
 const PlaceholderPage: React.FC<{ title: string; phase: string }> = ({ title, phase }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
@@ -35,12 +38,20 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/requisitions" replace /> },
           {
-            path: 'requisitions/*',
-            element: <PlaceholderPage title="Requisitions & Approval Chains" phase="Phase 2" />,
+            path: 'requisitions',
+            element: <RequisitionsPage />,
           },
           {
-            path: 'approvals/*',
-            element: <PlaceholderPage title="Approval Inbox & Workflow" phase="Phase 2" />,
+            path: 'requisitions/:id',
+            element: <RequisitionDetailPage />,
+          },
+          {
+            path: 'approvals',
+            element: (
+              <RoleGuard allowedRoles={['DEPARTMENT_MANAGER', 'FINANCE_MANAGER', 'DIRECTOR', 'SUPER_ADMIN']}>
+                <ApprovalInboxPage />
+              </RoleGuard>
+            ),
           },
           {
             path: 'sourcing/*',
