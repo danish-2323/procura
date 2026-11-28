@@ -44,3 +44,7 @@
 | **BR-40** | Supplier sees only own payments, remittances, and masked bank profiles | Phase 6 | `PaymentProcessingTest.br40_supplierIsolation` |
 | **BR-41** | Remittance advice automatically generated and audited upon settlement | Phase 6 | `PaymentProcessingTest.br39_partialPaymentLifecycle` |
 | **BR-42** | Zero duplicate budget spend: Payment execution does not alter procurement budget | Phase 6 | `PaymentProcessingTest.testZeroDuplicateBudgetSpendOnPaymentExecution` |
+| **BR-43** | Invoice document upload must pass magic byte signature & 10MB size checks | Phase 7 | `Phase7AiInvoiceExtractionTest.testUploadInvalidFileSignature` |
+| **BR-44** | AI extracted invoice data is untrusted and requires human review confirmation | Phase 7 | `Phase7AiInvoiceExtractionTest.testDocumentUploadAndExtractionPipeline` |
+| **BR-45** | AI extraction cannot bypass Phase 5 submission or approve invoices directly | Phase 7 | `Phase7AiInvoiceExtractionTest.testHumanReviewAndPhase5InvoiceSubmission` |
+| **BR-46** | Prompt injection attacks inside document text must be isolated without altering validation | Phase 7 | `Phase7AiInvoiceExtractionTest.testPromptInjectionSafety` |
