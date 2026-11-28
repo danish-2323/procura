@@ -105,3 +105,32 @@ Payment Instruction:
                                                                                 v               v
                                                                            [COMPLETED]  [PARTIALLY_FAILED]
 ```
+
+## 8. AI Invoice Document Extraction Pipeline (Phase 7)
+```
+[UPLOADED] (Validate magic byte signatures & 10MB limit)
+    |
+    v
+ [QUEUED] (Persist job & document in DB outbox)
+    |
+    v
+[OCR_PROCESSING] (Extract text blocks via DocumentOcrProvider)
+    |
+    v
+[AI_EXTRACTION] (Extract structured metadata, prompt injection isolation)
+    |
+    v
+[VALIDATING_EXTRACTED_DATA] (Deterministic BigDecimal balance/tax reconciliation)
+    |
+    +-----(discrepancy / confidence < 0.85)------+
+    |                                            |
+    v                                            v
+[REVIEW_REQUIRED] <------------------------------+
+    |
+    +--(Reviewer corrections & confirmation)
+    |
+    v
+[SUBMITTED]
+    |
+    +---> Handed off to Phase 5 authoritative InvoiceService.submitInvoice (BR-14 duplicate check, BR-28 3-way matching)
+```

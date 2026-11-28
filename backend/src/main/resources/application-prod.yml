@@ -11,3 +11,8 @@ logging:
   level:
     com.procura: INFO
     org.springframework.security: WARN
+
+app:
+  ai:
+    ocr-provider: ${AI_OCR_PROVIDER:}
+    extraction-provider: ${AI_EXTRACTION_PROVIDER:}
