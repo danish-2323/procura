@@ -17,6 +17,7 @@ import java.util.List;
 @Slf4j
 @Component
 @Profile("!prod")
+@ConditionalOnProperty(name = "app.ai.ocr-provider", havingValue = "mock", matchIfMissing = true)
 public class DevMockDocumentOcrProvider implements DocumentOcrProvider {
 
     @Override

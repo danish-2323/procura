@@ -21,8 +21,6 @@ import java.util.regex.Pattern;
  * Strictly restricted to non-production environments (dev, test, local).
  */
 @Slf4j
-@Component
-@Profile("!prod")
 public class DevMockInvoiceExtractionProvider implements InvoiceExtractionProvider {
 
     @Override

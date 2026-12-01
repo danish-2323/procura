@@ -48,13 +48,14 @@ public class InvoiceDataValidationService {
         }
 
         // 2. Line Items Checks
-        if (data.lineItems() == null || data.lineItems().isEmpty()) {
+        BigDecimal computedSubtotal = BigDecimal.ZERO;
+        BigDecimal computedTax = BigDecimal.ZERO;
+        boolean hasLineItems = data.lineItems() != null && !data.lineItems().isEmpty();
+
+        if (!hasLineItems) {
             notes.add("Invoice contains no extracted line items");
             hasError = true;
         } else {
-            BigDecimal computedSubtotal = BigDecimal.ZERO;
-            BigDecimal computedTax = BigDecimal.ZERO;
-
             for (int i = 0; i < data.lineItems().size(); i++) {
                 ExtractedLineItem item = data.lineItems().get(i);
 
@@ -79,27 +80,42 @@ public class InvoiceDataValidationService {
                 BigDecimal igst = (item.igstAmount() != null && item.igstAmount().value() != null) ? item.igstAmount().value() : BigDecimal.ZERO;
                 computedTax = computedTax.add(cgst).add(sgst).add(igst);
             }
+        }
 
-            // 3. Mathematical Reconciliation
-            if (data.subtotal() != null && data.subtotal().value() != null) {
-                if (data.subtotal().value().setScale(2, RoundingMode.HALF_UP).compareTo(computedSubtotal.setScale(2, RoundingMode.HALF_UP)) != 0) {
-                    notes.add(String.format("Subtotal discrepancy: Extracted %s vs Computed lines %s",
-                        data.subtotal().value(), computedSubtotal));
-                    hasWarning = true;
-                }
-            }
+        // 3. Mandatory Financial Header Totals & Mathematical Reconciliation
+        if (data.subtotal() == null || data.subtotal().value() == null) {
+            notes.add("Missing extracted subtotal; manual reconciliation required");
+            hasWarning = true;
+        } else if (hasLineItems &&
+                   data.subtotal().value().setScale(2, RoundingMode.HALF_UP).compareTo(computedSubtotal.setScale(2, RoundingMode.HALF_UP)) != 0) {
+            notes.add(String.format("Subtotal discrepancy: Extracted %s vs Computed lines %s",
+                data.subtotal().value(), computedSubtotal));
+            hasWarning = true;
+        }
 
-            if (data.grandTotal() != null && data.grandTotal().value() != null) {
-                BigDecimal expectedGrandTotal = computedSubtotal.add(computedTax);
-                if (data.grandTotal().value().compareTo(BigDecimal.ZERO) <= 0) {
-                    notes.add("Grand total must be positive");
-                    hasError = true;
-                } else if (expectedGrandTotal.compareTo(BigDecimal.ZERO) > 0 &&
-                           data.grandTotal().value().setScale(2, RoundingMode.HALF_UP).compareTo(expectedGrandTotal.setScale(2, RoundingMode.HALF_UP)) != 0) {
-                    notes.add(String.format("Grand total discrepancy: Extracted %s vs (Subtotal+Tax) %s",
-                        data.grandTotal().value(), expectedGrandTotal));
-                    hasWarning = true;
-                }
+        if (data.totalTax() == null || data.totalTax().value() == null) {
+            notes.add("Missing extracted total tax; manual reconciliation required");
+            hasWarning = true;
+        } else if (hasLineItems && computedTax.compareTo(BigDecimal.ZERO) > 0 &&
+                   data.totalTax().value().setScale(2, RoundingMode.HALF_UP).compareTo(computedTax.setScale(2, RoundingMode.HALF_UP)) != 0) {
+            notes.add(String.format("Total tax discrepancy: Extracted %s vs Computed lines %s",
+                data.totalTax().value(), computedTax));
+            hasWarning = true;
+        }
+
+        if (data.grandTotal() == null || data.grandTotal().value() == null) {
+            notes.add("Missing extracted grand total; manual reconciliation required");
+            hasWarning = true;
+        } else if (data.grandTotal().value().compareTo(BigDecimal.ZERO) <= 0) {
+            notes.add("Grand total must be positive");
+            hasError = true;
+        } else if (hasLineItems) {
+            BigDecimal expectedGrandTotal = computedSubtotal.add(computedTax);
+            if (expectedGrandTotal.compareTo(BigDecimal.ZERO) > 0 &&
+                data.grandTotal().value().setScale(2, RoundingMode.HALF_UP).compareTo(expectedGrandTotal.setScale(2, RoundingMode.HALF_UP)) != 0) {
+                notes.add(String.format("Grand total discrepancy: Extracted %s vs (Subtotal+Tax) %s",
+                    data.grandTotal().value(), expectedGrandTotal));
+                hasWarning = true;
             }
         }
 
