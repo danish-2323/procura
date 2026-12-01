@@ -27,6 +27,9 @@ import com.procura.supplier.repo.SupplierRepository;
 import com.procura.supplier.repo.SupplierUserRepository;
 import com.procura.user.domain.User;
 import com.procura.user.repo.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -57,6 +60,9 @@ public class InvoiceDocumentService {
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final UserRepository userRepository;
     private final DocumentStorageService storageService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
@@ -220,7 +226,7 @@ public class InvoiceDocumentService {
         ReviewExtractionRequest req,
         CurrentUser currentUser
     ) {
-        InvoiceDocument doc = getAuthorizedDocument(documentId, currentUser);
+        InvoiceDocument doc = lockRefreshAndAuthorizeDocument(documentId, currentUser);
 
         var extractionResult = extractionResultRepository.findByDocumentId(doc.getId())
             .orElseThrow(() -> new ResourceNotFoundException("DocumentExtractionResult", documentId));
@@ -244,7 +250,7 @@ public class InvoiceDocumentService {
             doc.setUpdatedAt(Instant.now());
             documentRepository.save(doc);
         } else if ("REPROCESS_REQUESTED".equalsIgnoreCase(req.reviewAction())) {
-            reprocessDocument(documentId, currentUser);
+            reprocessLockedDocument(doc);
         } else if ("CONFIRMED".equalsIgnoreCase(req.reviewAction())) {
             extractionResult.setExtractedJson(review.getCorrectedJson());
             extractionResult.setValidationStatus("VALID");
@@ -257,7 +263,24 @@ public class InvoiceDocumentService {
 
     @Transactional
     public InvoiceDocumentDto reprocessDocument(Long documentId, CurrentUser currentUser) {
-        InvoiceDocument doc = getAuthorizedDocument(documentId, currentUser);
+        InvoiceDocument doc = lockRefreshAndAuthorizeDocument(documentId, currentUser);
+        return reprocessLockedDocument(doc);
+    }
+
+    private InvoiceDocumentDto reprocessLockedDocument(InvoiceDocument doc) {
+        if (doc.getStatus() == DocumentStatus.SUBMITTED) {
+            throw new BusinessRuleException(
+                "DOCUMENT_ALREADY_SUBMITTED",
+                "Cannot reprocess document " + doc.getDocumentUuid() + " because it has already been submitted as an invoice."
+            );
+        }
+
+        if (jobRepository.existsActiveJobForDocument(doc.getId())) {
+            throw new BusinessRuleException(
+                "ACTIVE_JOB_EXISTS",
+                "An active processing job already exists for document " + doc.getDocumentUuid() + "."
+            );
+        }
 
         doc.setStatus(DocumentStatus.QUEUED);
         doc.setUpdatedAt(Instant.now());
@@ -292,12 +315,31 @@ public class InvoiceDocumentService {
 
     @Transactional
     public void linkSubmittedInvoice(Long documentId, Long invoiceId) {
-        documentRepository.findById(documentId).ifPresent(doc -> {
+        documentRepository.findByIdForUpdate(documentId).ifPresent(doc -> {
+            if (entityManager != null && entityManager.contains(doc)) {
+                entityManager.refresh(doc, LockModeType.PESSIMISTIC_WRITE);
+            }
             doc.setInvoiceId(invoiceId);
             doc.setStatus(DocumentStatus.SUBMITTED);
             doc.setUpdatedAt(Instant.now());
             documentRepository.save(doc);
         });
+    }
+
+    private InvoiceDocument lockRefreshAndAuthorizeDocument(Long documentId, CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new UnauthorizedException("Authentication required.");
+        }
+
+        InvoiceDocument doc = documentRepository.findByIdForUpdate(documentId)
+            .orElseThrow(() -> new ResourceNotFoundException("InvoiceDocument", documentId));
+
+        if (entityManager != null && entityManager.contains(doc)) {
+            entityManager.refresh(doc, LockModeType.PESSIMISTIC_WRITE);
+        }
+
+        authorizeDocumentAccess(doc, documentId, currentUser);
+        return doc;
     }
 
     private InvoiceDocument getAuthorizedDocument(Long documentId, CurrentUser currentUser) {
@@ -308,6 +350,11 @@ public class InvoiceDocumentService {
         InvoiceDocument doc = documentRepository.findById(documentId)
             .orElseThrow(() -> new ResourceNotFoundException("InvoiceDocument", documentId));
 
+        authorizeDocumentAccess(doc, documentId, currentUser);
+        return doc;
+    }
+
+    private void authorizeDocumentAccess(InvoiceDocument doc, Long documentId, CurrentUser currentUser) {
         if (isSupplierUser(currentUser)) {
             Long userSupplierId = getSupplierIdForUser(currentUser.getId());
             if (userSupplierId == null) {
@@ -320,8 +367,6 @@ public class InvoiceDocumentService {
                 throw new UnauthorizedException("Access denied: You can only access your own supplier documents (BR-11).");
             }
         }
-
-        return doc;
     }
 
     private Long resolveEffectiveSupplierId(CurrentUser currentUser, Long requestedSupplierId) {

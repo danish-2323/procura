@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "invoiceNumber",
+    "invoiceDate",
+    "dueDate",
+    "supplierName",
+    "supplierGstin",
+    "supplierAddress",
+    "poReference",
+    "currency",
+    "paymentTerms",
+    "billingAddress",
+    "shippingAddress",
+    "extractedBankAccount",
+    "notes",
+    "subtotal",
+    "totalTax",
+    "grandTotal",
+    "lineItems"
+  ],
+  "properties": {
+    "invoiceNumber": { "type": ["string", "null"] },
+    "invoiceDate": { "type": ["string", "null"] },
+    "dueDate": { "type": ["string", "null"] },
+    "supplierName": { "type": ["string", "null"] },
+    "supplierGstin": { "type": ["string", "null"] },
+    "supplierAddress": { "type": ["string", "null"] },
+    "poReference": { "type": ["string", "null"] },
+    "currency": { "type": ["string", "null"] },
+    "paymentTerms": { "type": ["string", "null"] },
+    "billingAddress": { "type": ["string", "null"] },
+    "shippingAddress": { "type": ["string", "null"] },
+    "extractedBankAccount": { "type": ["string", "null"] },
+    "notes": { "type": ["string", "null"] },
+    "subtotal": { "type": ["string", "null"] },
+    "totalTax": { "type": ["string", "null"] },
+    "grandTotal": { "type": ["string", "null"] },
+    "lineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "description",
+          "itemCode",
+          "hsnSac",
+          "quantity",
+          "unitOfMeasure",
+          "unitPrice",
+          "discount",
+          "taxableAmount",
+          "taxRate",
+          "cgstAmount",
+          "sgstAmount",
+          "igstAmount",
+          "lineTotal"
+        ],
+        "properties": {
+          "description": { "type": ["string", "null"] },
+          "itemCode": { "type": ["string", "null"] },
+          "hsnSac": { "type": ["string", "null"] },
+          "quantity": { "type": ["string", "null"] },
+          "unitOfMeasure": { "type": ["string", "null"] },
+          "unitPrice": { "type": ["string", "null"] },
+          "discount": { "type": ["string", "null"] },
+          "taxableAmount": { "type": ["string", "null"] },
+          "taxRate": { "type": ["string", "null"] },
+          "cgstAmount": { "type": ["string", "null"] },
+          "sgstAmount": { "type": ["string", "null"] },
+          "igstAmount": { "type": ["string", "null"] },
+          "lineTotal": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

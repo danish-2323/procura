@@ -1,10 +1,13 @@
 package com.procura.ai;
 
 import com.procura.ai.domain.DocumentStatus;
+import com.procura.ai.domain.JobStage;
 import com.procura.ai.dto.DocumentExtractionResultDto;
 import com.procura.ai.dto.InvoiceDocumentDto;
 import com.procura.ai.dto.ReviewExtractionRequest;
 import com.procura.ai.dto.SubmitValidatedInvoiceRequest;
+import com.procura.ai.repo.DocumentProcessingJobRepository;
+import com.procura.ai.repo.InvoiceDocumentRepository;
 import com.procura.ai.service.DocumentProcessingPipelineService;
 import com.procura.ai.service.InvoiceDocumentService;
 import com.procura.budget.service.BudgetService;
@@ -49,8 +52,19 @@ import org.springframework.test.context.ActiveProfiles;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -109,6 +123,15 @@ class Phase7AiInvoiceExtractionTest {
 
     @Autowired
     private DepartmentRepository departmentRepository;
+
+    @Autowired
+    private DocumentProcessingJobRepository jobRepository;
+
+    @Autowired
+    private InvoiceDocumentRepository documentRepository;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private CurrentUser financeUser;
     private User testUser;
@@ -426,5 +449,129 @@ class Phase7AiInvoiceExtractionTest {
         // 11. When listing without parameters, Supplier B only sees their own documents
         var ownPage = documentService.listDocuments(null, null, org.springframework.data.domain.Pageable.unpaged(), currentSupB);
         assertThat(ownPage.getContent()).noneMatch(d -> d.id().equals(docA.id()));
+    }
+
+    @Test
+    @DisplayName("P7-6: Duplicate active reprocessing is blocked while legitimate reprocessing succeeds after completion")
+    void testPreventDuplicateActiveReprocessingJobs() {
+        byte[] validPdfBytes = "%PDF-1.4 invoice bytes".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", "reprocess_check.pdf", "application/pdf", validPdfBytes);
+
+        InvoiceDocumentDto doc = documentService.uploadDocument(file, supplier.getId(), po.getId(), financeUser);
+        assertThat(doc.status()).isEqualTo(DocumentStatus.QUEUED);
+
+        // Active QUEUED job exists -> reprocessing must fail with ACTIVE_JOB_EXISTS
+        assertThatThrownBy(() -> documentService.reprocessDocument(doc.id(), financeUser))
+            .isInstanceOf(BusinessRuleException.class)
+            .hasMessageContaining("An active processing job already exists");
+
+        // Process the active job to completion (REVIEW_REQUIRED)
+        int processed = pipelineService.processPendingJobs(5);
+        assertThat(processed).isGreaterThanOrEqualTo(1);
+
+        // Now previous job is COMPLETED -> legitimate reprocessing succeeds
+        InvoiceDocumentDto reprocessed = documentService.reprocessDocument(doc.id(), financeUser);
+        assertThat(reprocessed.status()).isEqualTo(DocumentStatus.QUEUED);
+
+        // Second immediate reprocess while new job is QUEUED must again be blocked
+        assertThatThrownBy(() -> documentService.reprocessDocument(doc.id(), financeUser))
+            .isInstanceOf(BusinessRuleException.class)
+            .hasMessageContaining("An active processing job already exists");
+
+        // Clean up active job so subsequent tests start cleanly
+        pipelineService.processPendingJobs(5);
+    }
+
+    @Test
+    @DisplayName("P7-7: Two concurrent transactions calling reprocessDocument serialize; one succeeds and one receives ACTIVE_JOB_EXISTS")
+    void testConcurrentReprocessDocumentAllowsSingleActiveJob() throws Exception {
+        byte[] validPdfBytes = "%PDF-1.4 concurrent reprocess test".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", "concurrent_reprocess.pdf", "application/pdf", validPdfBytes);
+
+        InvoiceDocumentDto doc = documentService.uploadDocument(file, supplier.getId(), po.getId(), financeUser);
+        assertThat(pipelineService.processPendingJobs(5)).isGreaterThanOrEqualTo(1);
+
+        int threads = 2;
+        ExecutorService executor = Executors.newFixedThreadPool(threads);
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<InvoiceDocumentDto>> futures = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < threads; i++) {
+                futures.add(executor.submit(() -> {
+                    ready.countDown();
+                    assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+                    return documentService.reprocessDocument(doc.id(), financeUser);
+                }));
+            }
+
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            executor.shutdown();
+            assertThat(executor.awaitTermination(15, TimeUnit.SECONDS)).isTrue();
+
+            List<InvoiceDocumentDto> successes = new CopyOnWriteArrayList<>();
+            List<Throwable> failures = new CopyOnWriteArrayList<>();
+
+            for (Future<InvoiceDocumentDto> future : futures) {
+                try {
+                    successes.add(future.get());
+                } catch (ExecutionException ex) {
+                    failures.add(ex.getCause());
+                }
+            }
+
+            assertThat(successes).hasSize(1);
+            assertThat(successes.get(0).status()).isEqualTo(DocumentStatus.QUEUED);
+
+            assertThat(failures).hasSize(1);
+            assertThat(failures.get(0)).isInstanceOf(BusinessRuleException.class);
+            BusinessRuleException bre = (BusinessRuleException) failures.get(0);
+            assertThat(bre.getRuleId()).isEqualTo("ACTIVE_JOB_EXISTS");
+
+            long activeJobs = jobRepository.countByDocumentIdAndStageIn(
+                doc.id(),
+                List.of(JobStage.QUEUED, JobStage.OCR_PROCESSING, JobStage.AI_EXTRACTION)
+            );
+            assertThat(activeJobs).isEqualTo(1L);
+        } finally {
+            executor.shutdownNow();
+            pipelineService.processPendingJobs(5);
+        }
+    }
+
+    @Test
+    @DisplayName("P7-8: Reprocess refreshes stale L1-cached document state after acquiring pessimistic write lock")
+    void testReprocessRefreshesStaleL1CacheAfterConcurrentSubmission() {
+        byte[] validPdfBytes = "%PDF-1.4 l1 refresh test".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", "stale_l1_check.pdf", "application/pdf", validPdfBytes);
+
+        InvoiceDocumentDto doc = documentService.uploadDocument(file, supplier.getId(), po.getId(), financeUser);
+        assertThat(pipelineService.processPendingJobs(5)).isGreaterThanOrEqualTo(1);
+
+        TransactionTemplate outerTx = new TransactionTemplate(transactionManager);
+        TransactionTemplate requiresNewTx = new TransactionTemplate(transactionManager);
+        requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        outerTx.executeWithoutResult(status -> {
+            // Load unlocked entity into outer transaction's L1 cache with pre-submission status REVIEW_REQUIRED
+            var cached = documentRepository.findById(doc.id()).orElseThrow();
+            assertThat(cached.getStatus()).isEqualTo(DocumentStatus.REVIEW_REQUIRED);
+
+            // Commit SUBMITTED transition in an independent transaction
+            requiresNewTx.executeWithoutResult(innerStatus ->
+                documentService.linkSubmittedInvoice(doc.id(), 999999L)
+            );
+
+            // reprocessDocument must refresh under PESSIMISTIC_WRITE and see SUBMITTED, not stale REVIEW_REQUIRED
+            assertThatThrownBy(() -> documentService.reprocessDocument(doc.id(), financeUser))
+                .isInstanceOf(BusinessRuleException.class)
+                .satisfies(ex -> assertThat(((BusinessRuleException) ex).getRuleId()).isEqualTo("DOCUMENT_ALREADY_SUBMITTED"));
+
+            // Inner @Transactional threw RuntimeException (marking tx rollback-only); roll back cleanly
+            status.setRollbackOnly();
+        });
     }
 }

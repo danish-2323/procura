@@ -20,7 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProviderProfileIsolationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-        .withUserConfiguration(DevMockDocumentOcrProvider.class, DevMockInvoiceExtractionProvider.class);
+        .withConfiguration(org.springframework.boot.autoconfigure.AutoConfigurations.of(
+            com.procura.ai.config.AiExtractionConfiguration.class
+        ))
+        .withUserConfiguration(DevMockDocumentOcrProvider.class);
 
     @Test
     @DisplayName("P7-6: Dev profile permits DevMock OCR and AI providers")

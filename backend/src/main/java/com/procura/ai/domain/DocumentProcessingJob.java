@@ -2,6 +2,8 @@ package com.procura.ai.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SourceType;
 
 import java.time.Instant;
 
@@ -47,10 +49,31 @@ public class DocumentProcessingJob {
     @Column(name = "claimed_at")
     private Instant claimedAt;
 
+    @CreationTimestamp(source = SourceType.DB)
+    @Column(name = "next_attempt_at", nullable = false)
+    private Instant nextAttemptAt;
+
+    @Column(name = "lease_token", length = 64)
+    private String leaseToken;
+
+    @Column(name = "lease_version", nullable = false)
+    @Builder.Default
+    private Long leaseVersion = 0L;
+
+    @Column(name = "lease_expires_at")
+    private Instant leaseExpiresAt;
+
+    /**
+     * Number of additional retry attempts already consumed after initial claim.
+     */
     @Column(name = "retry_count", nullable = false)
     @Builder.Default
     private Integer retryCount = 0;
 
+    /**
+     * Maximum number of additional retry attempts permitted after initial claim
+     * (total possible attempts = 1 + maxRetries).
+     */
     @Column(name = "max_retries", nullable = false)
     @Builder.Default
     private Integer maxRetries = 3;
